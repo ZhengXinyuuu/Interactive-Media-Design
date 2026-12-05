@@ -16,7 +16,7 @@ const decorations = [
   ['灯笼串', '🏵️', 50, 'focus-lanterns.png'],
 ];
 const buildings = [
-  ['我的小屋', 'focus-house.png', ['小木屋', '红瓦小屋', '小洋房'], 280, 1, 'focus-house-lv1.png'],
+  ['我的小屋', 'focus-house.png', ['小木屋', '红瓦小屋'], 280, 1, 'focus-house-lv1.png'],
   ['知识图书馆', 'focus-library.png', ['读书角', '小书屋'], 180, 1, 'focus-library-lv1.png'],
   ['小商店', 'focus-shop.png', ['小摊', '固定商铺'], 200, 1, 'focus-shop-lv1.png'],
   ['户外运动角', 'focus-swing.png', ['秋千', '运动乐园'], 220, 1, 'focus-swing-lv1.png'],
@@ -24,6 +24,7 @@ const buildings = [
   ['灯塔', 'focus-lighthouse.png', ['瞭望台', '指引灯塔'], 260, 1, 'focus-lighthouse-lv1.png'],
 ];
 const buildingModelLevel = 2;
+const firstBuildingIndex = decorations.length;
 decorations.push(...buildings.map(([, , stages,price,level,levelOneImage]) => [stages[0],'',price,levelOneImage,level]));
 const byId = (id) => document.getElementById(id);
 const storageKey = 'focus-island-v1';
@@ -33,7 +34,7 @@ const buildingUpgradeRefund = (levels,houseCredit = 0) => buildings.reduce((sum,
   return sum + Math.max(0,(levels[index] ?? building[4])-building[4]-credit)*building[3];
 },0);
 const freshState = () => ({
-  shells: 0, total: 0, sessions: 0, days: {}, levels: initialLevels(), placed: [], journal: [],
+  shells: 10_000, total: 0, sessions: 0, days: {}, levels: initialLevels(), placed: [], journal: [],
   starterBuildingLevelsApplied: true,
 });
 
@@ -51,6 +52,12 @@ try {
       migratedBuildingLevels = true;
     }
     state = { ...state, ...previous, starterBuildingLevelsApplied: true };
+    const maxHouseLevel = buildings[0][2].length;
+    if (state.levels[0] > maxHouseLevel) {
+      state.shells += (state.levels[0] - maxHouseLevel) * buildings[0][3];
+      state.levels[0] = maxHouseLevel;
+      migratedBuildingLevels = true;
+    }
     const placed = state.placed.filter(item => !item.initialRock);
     removedInitialRocks = placed.length !== state.placed.length;
     state.placed = placed;
@@ -106,12 +113,27 @@ taskInput.addEventListener('keydown', (event) => {
 const focusCompleteDialog = byId('focus-complete-dialog');
 
 const presets = [...document.querySelectorAll('[data-minutes]')];
-const catalogButtons = decorations.map(([name, icon, price, image, modelLevel], index) => {
+function decorationDetails(index) {
+  const buildingIndex = index - firstBuildingIndex;
+  if (buildingIndex < 0) return decorations[index];
+  const [,image,stages,price,initialLevel,levelOneImage] = buildings[buildingIndex];
+  const level = state.levels[buildingIndex] ?? initialLevel;
+  return [stages[level - 1], '', price, level === 1 ? levelOneImage : image, level];
+}
+
+function renderCatalogCard(button, index) {
+  const [name,icon,price,image,level] = decorationDetails(index);
+  const levelKey = String(level ?? '');
+  if (button.dataset.level === levelKey) return;
+  button.dataset.level = levelKey;
+  const preview = image ? `<img src="assets/${image}" alt="">` : icon;
+  const badge = level ? `<span class="item-level">Lv.${level}</span>` : '';
+  button.innerHTML = `${badge}<span class="icon" aria-hidden="true">${preview}</span><span>${name}</span><span class="price">${price} 贝壳</span>`;
+}
+
+const catalogButtons = decorations.map((_, index) => {
   const button = document.createElement('button');
   button.className = 'item';
-  const preview = image ? `<img src="assets/${image}" alt="">` : icon;
-  const badge = modelLevel ? `<span class="item-level">Lv.${modelLevel}</span>` : '';
-  button.innerHTML = `${badge}<span class="icon" aria-hidden="true">${preview}</span><span>${name}</span><span class="price">${price} 贝壳</span>`;
   button.addEventListener('click', () => {
     selected = selected === index ? null : index;
     selectDecoration(null);
@@ -182,12 +204,13 @@ function refreshShop() {
   islandView.invalidate();
   for (const control of placedControls.children) control.tabIndex = buildMode ? 0 : -1;
   catalogButtons.forEach((button, index) => {
+    renderCatalogCard(button,index);
     button.disabled = !buildMode || state.shells < decorations[index][2];
     button.setAttribute('aria-pressed', String(selected === index));
   });
   scene.classList.toggle('placing', selected !== null);
   tip.textContent = !buildMode ? '拖动旋转地图，滚轮缩放。切换到建造模式即可布置装饰。'
-    : selected === null ? defaultTip : `点击草地放置${decorations[selected][0]}，也可按回车放在地图中央。`;
+    : selected === null ? defaultTip : `点击草地放置${decorationDetails(selected)[0]}，也可按回车放在地图中央。`;
   const list = byId('upgrades');
   list.replaceChildren(...buildings.map(([name, image, stages, price, , levelOneImage], index) => {
     const level = state.levels[index];
@@ -430,7 +453,7 @@ function mapPoint(event) {
 
 function renderDecoration(item) {
   const element = document.createElement('button');
-  const [name,,,,modelLevel] = decorations[item.index];
+  const [name,,,,modelLevel] = decorationDetails(item.index);
   element.className = 'decoration';
   element.setAttribute('aria-label', item.initialRock
     ? '初始岩石，使用方向键移动，按 Delete 移除'
@@ -555,7 +578,7 @@ function placeDecoration(x,z) {
   const item = { index: selected, ...islandView.itemAt(x,z) };
   state.shells -= decorations[selected][2];
   state.placed.push(item);
-  state.journal.unshift({ day: dayKey(), text: '放置了' + decorations[item.index][0] });
+  state.journal.unshift({ day: dayKey(), text: '放置了' + decorationDetails(item.index)[0] });
   renderDecoration(item);
   selected = null;
   update();

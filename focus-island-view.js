@@ -1023,10 +1023,7 @@ class IslandView {
       case 13: this.woodenFence(x,z); break;
       case 14: this.lanternString(x,z); break;
       case 15: this.placeStaticMesh(this.houseLevel > 1 ? this.smallHouse : this.basicHouse,x,z); break;
-      case 16:
-        if (this.readingCornerLevel === 2) this.cottage(x,z,true);
-        else this.placeStaticMesh(this.readingCorner,x,z);
-        break;
+      case 16: this.placeStaticMesh(this.readingCornerLevel === 2 ? this.smallLibrary : this.readingCorner,x,z); break;
       case 17: this.placeStaticMesh(this.marketStallLevel === 2 ? this.marketStall : this.marketCart,x,z); break;
       case 18: this.placeStaticMesh(this.swingLevel === 2 ? this.swing : this.singleSwing,x,z); break;
       case 19: this.placeStaticMesh(this.tentLevel === 2 ? this.tent : this.singleTent,x,z); break;
@@ -1369,31 +1366,121 @@ class IslandView {
     this.face([crown[5],crown[6],[x-.15,.373,z+.27],crown[4]],'#f6886c');
   }
 
-  cottage(x,z,library) {
-    const walls = library ? ['#e8d9b3','#bea985','#d3bb93','#e5ce9d'] : ['#f2cf85','#cc9751','#e3ab5b','#eab86b'];
-    const trim = library ? ['#9ca374','#686e54','#818c64'] : ['#b18454','#815638','#a57042'];
-    this.box(x,0,z,1.85,.19,1.55,['#bcb395','#8f8169','#a59b7f']);
-    this.box(x,.19,z,1.68,1.12,1.4,walls);
-    for (const dx of [-.79,.79]) {
-      for (const dz of [-.67,.67]) this.box(x+dx,.19,z+dz,.12,1.12,.12,trim);
+  smallLibrary(x,z) {
+    const plaster = ['#f2dec0','#c4ad8e','#d7c0a0','#edd6b4'];
+    const wood = ['#c78b54','#9a623b','#ad7247','#d8a36d'];
+    const sage = ['#9da385','#707b60','#82896d','#b0b594'];
+    const interior = ['#785234','#503824','#60432a','#93663b'];
+    const floor = ['#ae7a4c','#805236','#966643','#b88454'];
+    const roof = ['#63776b','#596d62','#697c6c','#56685d','#607468'];
+    const front = .66;
+    const back = -.62;
+
+    for (let i=0;i<6;i++) this.box(x+(i-2.5)*.278,0,z,.274,.097,1.36,floor);
+    this.box(x,.095,z+back,1.67,1.13,.075,plaster);
+    // Wall boards and corner timbers frame an actual open front.
+    for (const side of [-1,1]) {
+      for (let i=0;i<6;i++) {
+        const dz = (i-2.5)*.209;
+        const windowBoard = side===1 && i>=2 && i<=4;
+        const width = .205;
+        if (windowBoard) {
+          this.box(x+side*.822,.095,z+dz,.075,.337,width,plaster);
+          this.box(x+side*.822,.918,z+dz,.075,.31,width,plaster);
+        } else {
+          this.box(x+side*.822,.095,z+dz,.075,1.133,width,plaster);
+        }
+      }
+      this.box(x+side*.831,.026,z,.105,.113,1.37,sage);
+      for (const dz of [back,front]) {
+        this.box(x+side*.822,.104,z+dz,.144,1.12,.126,wood);
+        this.box(x+side*.822,0,z+dz,.173,.152,.17,sage);
+      }
     }
-    this.box(x,1.24,z,1.9,.12,1.6,trim);
-    this.gable(x,1.36,z,2.04,1.72,.69,library
-      ? ['#ddc998','#b69e73','#657e65','#4d6756']
-      : ['#ebbb72','#bd8d55','#e47c5b','#bf563e']);
-    const doorX = x+(library ? .42 : 0);
-    this.box(doorX,.19,z+.72,.37,.64,.09,trim);
-    this.box(doorX,.19,z+.775,.25,.54,.035,['#ac7049','#935637']);
-    const windowXs = library ? [-.36] : [-.51,.51];
-    for (const dx of windowXs) {
-      const width = library ? .65 : .29;
-      this.box(x+dx,.58,z+.72,width,.39,.11,trim);
-      this.box(x+dx,.64,z+.785,width-.085,.27,.024,['#ffe49e','#e7b86e']);
-      this.box(x+dx,.64,z+.802,.035,.27,.016,trim);
-      this.box(x+dx,.757,z+.802,width-.085,.033,.016,trim);
+    this.box(x-.364,.025,z+.685,.823,.104,.095,sage);
+    for (let i=0;i<5;i++) {
+      const dx = -.695+i*.169;
+      this.box(x+dx,.13,z+.669,.165,.323,.027,plaster);
     }
-    this.box(doorX,0,z+.89,.56,.16,.35,['#c6b896','#a2987b']);
-    if (!library) this.box(x+.44,1.62,z-.33,.28,.55,.29,['#b27b65','#965d50','#aa6e59']);
+    this.box(x,.092,z-.532,1.45,1.078,.048,interior);
+    const books = [
+      ['#788258','#586044','#68734d'],['#b96046','#894530','#a65339'],
+      ['#d3b491','#9d805b','#b79a75'],['#91976a','#66704b','#7b8754'],
+      ['#cf7956','#9d4f38','#b86547'],
+    ];
+    for (let row=0;row<3;row++) {
+      const y = .286+row*.282;
+      this.box(x,y,z-.284,1.45,.048,.32,wood);
+      for (let col=0;col<12;col++) {
+        const dx = (col-5.5)*.112;
+        const height = .166+((col*3+row*2)%5)*.014;
+        const palette = books[(col+row*2)%books.length];
+        this.box(x+dx,y+.048,z-.265,.073+(col%3)*.009,height,.174,palette);
+        const pageY = y+.049+height;
+        this.face([[x+dx-.027,pageY,z-.337],[x+dx+.027,pageY,z-.337],
+          [x+dx+.027,pageY,z-.195],[x+dx-.027,pageY,z-.195]],'#dfc8a5');
+      }
+    }
+
+    this.box(x-.36,.439,z+.70,.88,.075,.128,sage);
+    this.box(x-.36,1.114,z+.70,.89,.065,.111,sage);
+    for (const dx of [-.778,-.493,-.223,.049]) this.box(x+dx,.49,z+.70,.044,.638,.071,sage);
+    this.box(x-.362,.80,z+.704,.835,.037,.068,sage);
+    this.face([[x-.758,.509,z+.732],[x+.027,.509,z+.732],
+      [x+.027,1.11,z+.732],[x-.758,1.11,z+.732]],'#c6d6ab1d');
+
+    for (const dx of [.075,.672]) this.box(x+dx,.058,z+.70,.092,1.13,.112,sage);
+    this.box(x+.375,1.116,z+.70,.69,.092,.118,sage);
+    this.box(x+.372,0,z+.758,.50,.067,.24,wood);
+    for (const y of [.42,.918]) this.box(x+.865,y,z+.115,.088,.05,.57,sage);
+    for (const dz of [-.148,.115,.377]) this.box(x+.874,.448,z+dz,.053,.48,.045,sage);
+    this.box(x+.878,.669,z+.115,.055,.038,.50,sage);
+    this.face([[x+.89,.45,z-.122],[x+.89,.45,z+.355],[x+.89,.92,z+.355],[x+.89,.92,z-.122]],'#aabf9e28');
+
+    // Door pieces share a hinge transform so the doorway remains visibly open.
+    const door = ['#ec896c','#b45b45','#d77358','#f19575'];
+    const firstDoorFace = this.meshDraft.length;
+    for (const u of [.036,.382]) this.box(u,.08,0,.072,1.01,.062,door);
+    for (const [y,h] of [[.08,.083],[.464,.075],[1.015,.075]]) this.box(.209,y,0,.418,h,.064,door);
+    this.box(.209,.148,-.018,.294,.326,.035,door);
+    for (const u of [.151,.265]) this.box(u,.539,0,.026,.483,.046,door);
+    this.box(.209,.768,0,.282,.034,.047,door);
+    this.box(.355,.459,.048,.063,.063,.05,['#827e60','#554d36','#70674a']);
+    for (const y of [.19,.48,.91]) this.box(.016,y,.026,.03,.085,.025,interior);
+    const swingAngle = .94;
+    const cos = Math.cos(swingAngle), sin = Math.sin(swingAngle);
+    for (const face of this.meshDraft.slice(firstDoorFace)) {
+      face.vertices = face.vertices.map(([u,y,d]) => [x+.646-u*cos+d*sin,y,z+.748+u*sin+d*cos]);
+    }
+
+    const roofPoint = (side,t,dz,height=0) => [x+side*t*.972,1.99-t*.745+height,z+dz];
+    for (const side of [-1,1]) {
+      const p = (t,dz,h) => roofPoint(side,t,dz,h);
+      const ends = [-.755,.785];
+      this.face([p(0,ends[0]),p(0,ends[1]),p(1,ends[1]),p(1,ends[0])],'#445348');
+      for (let row=0;row<4;row++) for (let col=0;col<3;col++) {
+        const a = ends[0]+col*.514;
+        const b = Math.min(ends[1],a+.510);
+        const high = row*.25;
+        const low = Math.min(1,(row+1)*.25+.014);
+        this.face([p(high,a,.057),p(high,b,.057),p(low,b,.034),p(low,a,.034)],roof[(row+col+Number(side>0))%roof.length]);
+        this.face([p(low,a,.034),p(low,b,.034),p(low,b,.008),p(low,a,.008)],'#405046');
+        for (const dz of [a,b]) this.face([p(high,dz,.057),p(low,dz,.034),p(low,dz),p(high,dz)],'#4b5e51');
+      }
+      for (const dz of ends) {
+        this.face([p(0,dz),p(1,dz),p(1,dz,-.069),p(0,dz,-.069)],wood[0]);
+      }
+    }
+    this.box(x,2.009,z+.015,.138,.069,1.602,roof);
+    this.box(x,1.16,z+.689,1.73,.095,.123,wood);
+    this.face([[x-.836,1.247,z+.692],[x+.836,1.247,z+.692],[x,1.94,z+.692]],'#f0d9b5');
+    this.face([[x-.836,1.247,z-.665],[x+.836,1.247,z-.665],[x,1.94,z-.665]],'#d2b998');
+    this.box(x,1.247,z+.711,.101,.584,.065,wood);
+    for (const side of [-1,1]) {
+      const g = (dx,y) => [x+side*dx,y,z+.752];
+      this.face([g(.047,1.24),g(.147,1.24),g(.509,1.60),g(.434,1.661)],wood[0]);
+      this.face([g(.755,1.12),g(.804,1.23),g(.641,1.23),g(.651,1.169)],wood[2]);
+    }
   }
 
   marketCart(x,z) {
@@ -1797,22 +1884,102 @@ class IslandView {
   }
 
   lighthouse(x,z) {
-    const stone = ['#bcb790','#918b69','#a7a07b'];
-    const coral = ['#ed896a','#be5947','#d46b53','#ee9578'];
-    const ivory = ['#f9dfa9','#d2ae79','#e8c18b','#ffe8b6'];
-    this.prism(x,z,0,.16,.63,.58,stone);
-    for (let i=0;i<5;i++) {
-      this.prism(x,z,.16+i*.33,.33,.54-i*.043,.54-(i+1)*.043,i%2 ? coral : ivory);
+    const angle = Math.PI/8;
+    const stone = ['#a6a382','#929071','#858367','#979577','#aeaa88','#a6a383','#9a9776','#888567'];
+    const coral = ['#c25845','#d36a52','#ea7b62','#ed8068','#dc7058','#ca5d48','#b44d3e','#a3493c'];
+    const ivory = ['#d6c2a4','#e7d0b0','#f8e4c7','#ffedd1','#f2dec0','#ddc8aa','#c8b395','#bfaa90'];
+    const wood = ['#bb8754','#926238','#a57246','#cb955e'];
+    const olive = ['#a7a37c','#7d7c5b','#92906d','#b6b18a'];
+    const bronze = ['#8c7954','#665a40','#786847','#a28f63'];
+    const ring = (y,r) => this.ring(x,y,z,r,8,angle);
+    const tier = (y,h,a,b,colors) => this.prism(x,z,y,h,a,b,colors,8,angle);
+    tier(0,.105,.62,.64,stone);
+    tier(.105,.105,.64,.562,stone);
+    const tower = [[.21,.562],[.545,.516],[.88,.473],[1.215,.428],[1.55,.385],[1.88,.34]];
+    for (let i=0;i<tower.length-1;i++) {
+      const [y,a] = tower[i];
+      const [top,b] = tower[i+1];
+      tier(y,top-y,a,b,i%2 ? coral : ivory);
     }
-    this.prism(x,z,1.81,.14,.34,.54,stone);
-    this.prism(x,z,1.95,.39,.35,.35,['#ffe7a0','#e4ac60','#ffda83','#fff0bf']);
-    for (const [px,,pz] of this.ring(x,0,z,.35,8,.18)) {
-      this.prism(px,pz,1.94,.41,.033,.033,['#988354','#6d6547'],4);
+
+    const opening = (cx,y,depth,w,h,trim,inset) => {
+      const shape = (width,height,bottom,dz) => [
+        [x+cx-width,bottom,z+dz],[x+cx+width,bottom,z+dz],
+        [x+cx+width,bottom+height*.76,z+dz],[x+cx,bottom+height,z+dz],
+        [x+cx-width,bottom+height*.76,z+dz],
+      ];
+      const back = shape(w,h,y,depth-.092);
+      const rim = shape(w,h,y,depth);
+      const recess = shape(w*.74,h*.79,y+h*.09,depth-.009);
+      for (let i=0;i<rim.length;i++) {
+        const next = (i+1)%rim.length;
+        this.face([rim[i],rim[next],recess[next],recess[i]],trim[i%trim.length]);
+        this.face([rim[i],back[i],back[next],rim[next]],trim[(i+1)%trim.length]);
+      }
+      this.face(recess,inset);
+    };
+    opening(.027,.19,.556,.161,.46,wood,'#895a32');
+    for (const dx of [-.066,0,.065]) this.box(x+.027+dx,.244,z+.551,.007,.255,.011,['#724726','#956039']);
+    const handle = this.ring(0,0,0,.021,8);
+    const grip = ([dx,,dy],scale) => [x+.089+dx*scale,.355+dy*scale,z+.57];
+    for (let i=0;i<handle.length;i++) {
+      const a = handle[i], b = handle[(i+1)%handle.length];
+      this.face([grip(a,1),grip(b,1),grip(b,.56),grip(a,.56)],bronze[i%bronze.length]);
     }
-    this.prism(x,z,2.34,.36,.57,.07,coral);
-    this.prism(x,z,2.70,.18,.09,0,stone,6);
-    this.box(x,.16,z+.49,.20,.32,.09,['#ae8353','#805c3d']);
-    this.box(x,0,z+.60,.31,.09,.19,stone);
+    for (let i=0;i<3;i++) this.box(x+.027,i*.067,z+.635-i*.035,.279,.067,.20,stone);
+    for (const [y,depth] of [[.69,.49],[1.08,.44],[1.47,.391]]) {
+      opening(.035,y,depth,.082,.238,['#f2dab3','#d6b891','#fce6c2','#e6cca5'],'#384546');
+      this.box(x+.035,y+.022,z+depth-.003,.017,.17,.012,wood);
+      this.box(x+.035,y+.105,z+depth-.003,.12,.016,.012,wood);
+    }
+
+    tier(1.883,.102,.524,.542,wood);
+    const brackets = ring(1.88,.493);
+    for (const [px,y,pz] of brackets) {
+      const dx = px-x, dz = pz-z;
+      const lower = [x+dx*.73,1.72,z+dz*.73];
+      const left = [px+dz*.11,y,pz-dx*.11];
+      const right = [px-dz*.11,y,pz+dx*.11];
+      const inside = [x+dx*.68,y,z+dz*.68];
+      this.face([lower,left,right],wood[0]);
+      this.face([lower,inside,left],wood[1]);
+      this.face([lower,right,inside],wood[2]);
+    }
+    const posts = ring(1.985,.467);
+    const outside = ring(2.122,.486);
+    const inside = ring(2.122,.444);
+    const up = ([px,y,pz]) => [px,y+.034,pz];
+    for (let i=0;i<8;i++) {
+      const [px,py,pz] = posts[i];
+      this.prism(px,pz,py,.18,.036,.033,olive,6,angle);
+      this.prism(px,pz,2.155,.023,.039,.03,olive,6,angle);
+      const next = (i+1)%8;
+      const a = outside[i], b = outside[next], c = inside[next], d = inside[i];
+      this.face([a,b,up(b),up(a)],olive[1]);
+      this.face([d,c,up(c),up(d)],olive[2]);
+      this.face([up(a),up(b),up(c),up(d)],olive[0]);
+    }
+
+    tier(1.985,.068,.349,.345,bronze);
+    tier(2.053,.046,.094,.078,bronze);
+    tier(2.099,.13,.075,.114,['#fff0ad','#ffcb62','#ffde81','#ffe89c']);
+    tier(2.229,.086,.114,.037,['#ffe59b','#f5b947','#ffd375']);
+    const glassBottom = ring(2.053,.326);
+    const glassTop = ring(2.405,.326);
+    for (let i=0;i<8;i++) {
+      const [px,,pz] = glassBottom[i];
+      this.prism(px,pz,2.028,.391,.025,.025,bronze,4,angle);
+      const next = (i+1)%8;
+      this.face([glassBottom[i],glassBottom[next],glassTop[next],glassTop[i]],i%2 ? '#ffbf5363' : '#ffd77972');
+    }
+    tier(2.387,.042,.345,.37,bronze);
+    this.face(ring(2.429,.462),'#984735');
+    tier(2.429,.059,.462,.471,['#ac4a37','#bd503c','#d25e46','#df6d52']);
+    tier(2.488,.289,.471,.096,coral);
+    tier(2.777,.061,.096,.10,olive);
+    tier(2.838,.071,.10,.036,stone);
+    tier(2.909,.057,.036,.051,bronze);
+    tier(2.966,.131,.051,0,stone);
   }
 
   hitDecoration(x,y) {
@@ -1878,7 +2045,8 @@ class IslandView {
     for (const item of this.items) {
       const [x,z] = this.itemWorld(item);
       const isLookout = item.index === 20 && this.lookoutLevel !== 2;
-      const scale = isLookout ? .98 : islandModelScales[item.index] ?? 1;
+      const isSmallLibrary = item.index === 16 && this.readingCornerLevel === 2;
+      const scale = isLookout ? .98 : isSmallLibrary ? .917 : islandModelScales[item.index] ?? 1;
       const heightScale = isLookout ? 1.36 : ({12:.79,14:.36}[item.index] ?? scale);
       const angle = (item.rotation ?? 0)*Math.PI/2;
       this.modelTransform = { x, z, scale, heightScale, cos:Math.cos(angle), sin:Math.sin(angle) };
@@ -1902,6 +2070,7 @@ class IslandView {
         this.flat([[x-.88,0,z+.61],[x+.84,0,z+.63],[x+1.12,0,z+.30],
           [x+1.04,0,z-.67],[x-.83,0,z-.67]],'#53623530');
       }
+      else if (item.index === 16) this.shadow(x,z,.73);
       else if (item.index === 18 && this.swingLevel !== 2) {
         for (const dx of [-.65,.65]) for (const dz of [-.47,.47]) {
           this.shadow(x+dx,z+dz,.14);
@@ -1913,6 +2082,7 @@ class IslandView {
         }
         this.shadow(x,z+.17,.56);
       }
+      else if (item.index === 20) this.shadow(x,z+.08,.57);
       else if (item.index === 14) {
         this.shadow(x-.71,z,.10);
         this.shadow(x+.71,z,.10);
