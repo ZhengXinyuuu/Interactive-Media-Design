@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7ee">
+  <title>专注岛屿 · Focus Island</title>
+  <link rel="stylesheet" href="focus-island.css">
+  <script src="focus-island-view.js" defer></script>
+  <script src="focus-island.js" defer></script>
+</head>
+<body>
+  <main class="dashboard">
+    <aside class="rail left panel" aria-label="专注工具">
+      <section class="focus">
+        <div class="focus-heading">
+          <h1>专注岛屿</h1>
+          <label class="task-field" for="focus-task">
+            <span>本轮任务：</span>
+            <input id="focus-task" type="text" placeholder="输入专注任务" title="按回车或开始专注后锁定本轮任务">
+          </label>
+        </div>
+        <header><h2>专注计时</h2></header>
+        <div class="clock"><strong id="time">15:00</strong><p class="visually-hidden" id="timer-status" aria-live="polite"></p></div>
+        <div class="presets" aria-label="专注时长">
+          <button data-minutes="15" aria-pressed="true">15 分</button><button data-minutes="25" aria-pressed="false">25 分</button><button data-minutes="45" aria-pressed="false">45 分</button><button data-minutes="50" aria-pressed="false">50 分</button>
+        </div>
+        <div class="actions">
+          <button class="primary" id="start">开始专注</button>
+          <button class="timer-reset" id="reset-timer" type="button" hidden>重置</button>
+        </div>
+      </section>
+      <section class="goal">
+        <header class="row"><h2>今日专注目标</h2><span class="badge mint">60 分钟</span></header>
+        <progress id="progress" value="0" max="60" aria-label="今日专注进度"></progress>
+      </section>
+      <section class="stats">
+        <h2>岛屿数据</h2>
+        <div class="stat-grid">
+          <div class="light"><div class="stat-duration"><strong id="total">0</strong> <span id="total-unit">分钟</span></div><p>累计专注时长</p></div>
+          <div class="light"><strong id="sessions">0</strong><p>累计专注次数</p></div>
+        </div>
+      </section>
+      <div class="sidebar-controls">
+        <button class="outline" id="open-audio" aria-haspopup="dialog">环境音</button>
+        <button class="outline" id="open-settings" aria-haspopup="dialog">岛屿设置</button>
+      </div>
+    </aside>
+    <section class="island" aria-labelledby="island-title">
+      <header class="island-header"><h2 id="island-title" class="ribbon">我的岛</h2><div><button id="mode" aria-pressed="true">建造模式</button><button id="reset-island" aria-haspopup="dialog">重置岛屿</button></div></header>
+      <div class="scene" id="scene" role="group" aria-label="岛屿布置区域">
+        <canvas id="island-map" tabindex="0" aria-label="岛屿地图" aria-describedby="tip-text">岛屿地图需要浏览器支持 Canvas。</canvas>
+        <canvas id="island-models" aria-hidden="true"></canvas>
+        <div id="placed-controls"></div>
+        <div class="model-actions" id="model-actions" role="group" aria-label="选中模型操作" hidden>
+          <button class="outline" id="remove-decoration" type="button">移除</button>
+          <button class="outline" id="rotate-decoration" type="button" aria-label="旋转方向，左右拖动或使用方向键" title="左右拖动调整角度">旋转方向</button>
+        </div>
+      </div>
+      <div class="island-footer">
+        <p class="tip" id="tip" aria-live="polite"><span aria-hidden="true">!</span><span id="tip-text">拖动旋转地图，滚轮缩放。选中装饰后点击草地放置。</span></p>
+      </div>
+    </section>
+    <aside class="rail right" aria-label="建造与升级">
+      <section class="panel workshop-summary">
+        <h2 class="workshop-title">岛屿工坊</h2>
+        <div class="workshop-balance light">
+          <strong id="shells">0</strong>
+          <span>贝壳</span>
+        </div>
+      </section>
+      <section class="panel catalog">
+        <header class="row"><h3>建造 · 装饰</h3></header>
+        <div class="catalog-body">
+          <div class="catalog-scroll" tabindex="0" role="region" aria-label="装饰列表，可上下滚动">
+            <div class="catalog-grid" id="catalog"></div>
+          </div>
+        </div>
+      </section>
+      <div class="workshop-entries">
+        <button class="panel workshop-entry workshop-trigger" id="open-upgrades" aria-haspopup="dialog">
+          <span>建筑升级</span>
+        </button>
+        <button class="panel workshop-entry workshop-trigger" id="open-journal" aria-haspopup="dialog">
+          <span>岛屿日记</span>
+        </button>
+      </div>
+    </aside>
+  </main>
+  <dialog class="sidebar-dialog focus-complete-dialog" id="focus-complete-dialog" aria-labelledby="focus-complete-title">
+    <form method="dialog">
+      <header class="row">
+        <h2 id="focus-complete-title">专注完成</h2>
+        <button class="outline" autofocus>关闭</button>
+      </header>
+      <div class="focus-result">
+        <p id="completed-task"></p>
+        <strong class="focus-reward" id="completed-reward"></strong>
+        <p id="completed-duration"></p>
+      </div>
+      <button class="focus-build" id="build-after-focus" type="button">去建岛</button>
+    </form>
+  </dialog>
+  <dialog class="sidebar-dialog journal-dialog" id="journal-dialog" aria-labelledby="journal-title">
+    <header class="row">
+      <h2 id="journal-title">岛屿日记</h2>
+      <form method="dialog"><button class="outline" autofocus>关闭</button></form>
+    </header>
+    <div class="journal-scroll" tabindex="0" role="region" aria-label="岛屿日记记录">
+      <p class="journal-empty light" id="journal-empty">完成专注、摆放装饰或升级建筑后，记录会显示在这里。</p>
+      <ul class="journal-list" id="journal-list" hidden></ul>
+    </div>
+  </dialog>
+  <dialog class="sidebar-dialog upgrade-dialog" id="upgrade-dialog" aria-labelledby="upgrade-title">
+    <header class="row upgrade-heading">
+      <div><h2 id="upgrade-title">建筑升级</h2><p>贝壳余额 <strong id="upgrade-balance">0</strong></p></div>
+      <form method="dialog"><button class="outline" autofocus>关闭</button></form>
+    </header>
+    <div class="upgrade-grid" id="upgrades"></div>
+  </dialog>
+  <dialog class="sidebar-dialog audio-dialog" id="audio-dialog" aria-labelledby="audio-title">
+    <form method="dialog">
+      <header class="row"><h2 id="audio-title">环境音</h2><button class="outline" autofocus>关闭</button></header>
+      <p>选择专注时播放的环境音</p>
+      <div class="ambient-options" role="group" aria-label="环境音选项">
+        <button class="outline" type="button" data-ambient="off" aria-pressed="true">关闭环境音</button>
+        <button class="outline" type="button" data-ambient="waves" aria-pressed="false">海浪</button>
+        <button class="outline" type="button" data-ambient="rain" aria-pressed="false">细雨</button>
+      </div>
+      <div class="ambient-volume">
+        <label for="ambient-volume">音量</label>
+        <input id="ambient-volume" type="range" min="0" max="100" value="45">
+      </div>
+      <p class="ambient-status" id="ambient-status" aria-live="polite" hidden></p>
+    </form>
+  </dialog>
+  <dialog class="sidebar-dialog settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <form method="dialog">
+      <header class="row"><h2 id="settings-title">岛屿设置</h2><button class="outline" autofocus>关闭</button></header>
+      <p>岛屿进度与专注记录保存在当前浏览器。</p>
+      <div class="settings-actions">
+        <button class="outline" type="button" id="settings-reset" aria-haspopup="dialog">重置岛屿</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="sidebar-dialog settings-dialog reset-dialog" id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+    <form method="dialog">
+      <header class="row"><h2 id="reset-title">重置岛屿？</h2><button class="outline">关闭</button></header>
+      <p id="reset-description">岛上的装饰和建筑等级将恢复为初始状态，已消耗的贝壳会退回。专注记录会保留。</p>
+      <div class="reset-actions">
+        <button class="outline" autofocus>取消</button>
+        <button class="reset-confirm" id="confirm-island-reset" type="button">确认重置</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
