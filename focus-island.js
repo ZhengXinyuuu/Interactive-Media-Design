@@ -28,13 +28,14 @@ const firstBuildingIndex = decorations.length;
 decorations.push(...buildings.map(([, , stages,price,level,levelOneImage]) => [stages[0],'',price,levelOneImage,level]));
 const byId = (id) => document.getElementById(id);
 const storageKey = 'focus-island-v1';
+const entryShellBalance = 10_000;
 const initialLevels = () => buildings.map((building) => building[4]);
 const buildingUpgradeRefund = (levels,houseCredit = 0) => buildings.reduce((sum,building,index) => {
   const credit = index === 0 ? houseCredit : 0;
   return sum + Math.max(0,(levels[index] ?? building[4])-building[4]-credit)*building[3];
 },0);
 const freshState = () => ({
-  shells: 10_000, total: 0, sessions: 0, days: {}, levels: initialLevels(), placed: [], journal: [],
+  shells: entryShellBalance, total: 0, sessions: 0, days: {}, levels: initialLevels(), placed: [], journal: [],
   starterBuildingLevelsApplied: true,
 });
 
@@ -74,7 +75,9 @@ function save() {
   }
 }
 
-if (migratedBuildingLevels || removedInitialRocks) save();
+const balanceRefreshed = state.shells !== entryShellBalance;
+state.shells = entryShellBalance;
+if (migratedBuildingLevels || removedInitialRocks || balanceRefreshed) save();
 
 const scene = byId('scene');
 const map = byId('island-map');
