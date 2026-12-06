@@ -36,22 +36,28 @@ const buildingUpgradeRefund = (levels,houseCredit = 0) => buildings.reduce((sum,
 const freshState = () => ({
   shells: 0, total: 0, sessions: 0, days: {}, levels: initialLevels(), placed: [], journal: [],
   starterBuildingLevelsApplied: true,
+  zeroStartingBalanceApplied: true,
 });
 
 let state = freshState();
 let migratedBuildingLevels = false;
 let removedInitialRocks = false;
+let migratedStartingBalance = false;
 try {
   const saved = localStorage.getItem(storageKey);
   if (saved) {
     const previous = JSON.parse(saved);
+    if (!previous.zeroStartingBalanceApplied) {
+      if (previous.shells === 10_000) previous.shells = 0;
+      migratedStartingBalance = true;
+    }
     if (!previous.starterBuildingLevelsApplied && Array.isArray(previous.levels)) {
       const houseCredit = previous.houseStartsAtOne ? previous.legacyHouseLevelCredit ?? 0 : 1;
       previous.shells = (previous.shells ?? 0)+buildingUpgradeRefund(previous.levels,houseCredit);
       previous.levels = initialLevels();
       migratedBuildingLevels = true;
     }
-    state = { ...state, ...previous, starterBuildingLevelsApplied: true };
+    state = { ...state, ...previous, starterBuildingLevelsApplied: true, zeroStartingBalanceApplied: true };
     const maxHouseLevel = buildings[0][2].length;
     if (state.levels[0] > maxHouseLevel) {
       state.shells += (state.levels[0] - maxHouseLevel) * buildings[0][3];
@@ -74,7 +80,7 @@ function save() {
   }
 }
 
-if (migratedBuildingLevels || removedInitialRocks) save();
+if (migratedBuildingLevels || removedInitialRocks || migratedStartingBalance) save();
 
 const scene = byId('scene');
 const map = byId('island-map');

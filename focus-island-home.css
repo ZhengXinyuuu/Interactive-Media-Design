@@ -21,9 +21,9 @@ body {
   row-gap: min(1.5rem, 3svh);
   grid-template-rows: auto minmax(0, 1fr);
   height: 100svh;
-  max-width: 100rem;
+  width: 100%;
   margin-inline: auto;
-  padding: clamp(1.5rem, 5vw, 5rem);
+  padding: clamp(1.5rem, 5vw, 8rem);
   padding-block: min(2.4vw, 5svh, 2.5rem);
 }
 
@@ -42,7 +42,7 @@ body {
 
 .intro h1 {
   margin: 0;
-  font: 500 min(8vw, 19svh, 9rem)/.86 Georgia, "Times New Roman", serif;
+  font: 500 min(8vw, 19svh, 13rem)/.86 Georgia, "Times New Roman", serif;
   letter-spacing: -.075em;
 }
 
