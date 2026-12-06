@@ -318,8 +318,8 @@ class IslandView {
     this.prism(x,z,0,.29*h,.085*h,.065*h,['#94734a','#725333'],5);
     const angle = (x * .19 + z * .12) % .5;
     const tiers = low
-      ? [[.05,.34,.38,.238],[.23,.54,.332,.185],[.43,.77,.278,.125],[.63,1.05,.207,0]]
-      : [[.048,.36,.35,.182],[.25,.56,.287,.142],[.45,.79,.226,.096],[.65,1.09,.160,0]];
+      ? [[.05,.40,.38,.186],[.29,.62,.328,.138],[.52,.83,.267,.098],[.73,1.05,.193,0]]
+      : [[.048,.41,.35,.160],[.30,.65,.282,.111],[.54,.87,.218,.068],[.76,1.09,.151,0]];
     const palettes = [
       ['#6e8b2a','#5b7922','#4a641d','#506d20','#719126','#84a034','#7d9a2d'],
       ['#89a332','#769229','#5e7a20','#638323','#8ba931','#9fba39','#8eab30'],
@@ -328,12 +328,12 @@ class IslandView {
     ];
     const needlesInShade = ['#5e7926','#506b21','#435b1c','#49641e','#638028','#749132','#678727'];
     for (const [i, [bottom, top, lower, upper]] of tiers.entries()) {
-      const hem = low ? .068 : .045;
+      const hem = low ? .056 : .049;
       const sides = low ? 7 : 6;
       const edge = bottom+hem;
       const shoulder = low ? .30 : .24;
       const profile = [
-        [bottom,lower*.82],[edge,lower],
+        [bottom,lower*.73],[edge,lower],
         [edge+(top-edge)*shoulder,lower+(upper-lower)*shoulder+lower*(low ? .045 : .026)],
         [top,upper],
       ];
