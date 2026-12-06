@@ -1,7 +1,7 @@
 const homeCanvas = document.getElementById('home-island');
 const homeIsland = new IslandView(homeCanvas, document.getElementById('home-island-models'));
 homeIsland.lookoutLevel = 2;
-homeIsland.tilt = .72;
+homeIsland.tilt = .65;
 homeIsland.zoom = .86;
 homeIsland.displayScale = (item) => item.previewScale ?? 1;
 homeIsland.items = [
@@ -96,4 +96,131 @@ homeCanvas.addEventListener('keydown', (event) => {
   if (!rotation) return;
   event.preventDefault();
   homeIsland.rotate(...rotation);
+});
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let spinFrame = null;
+let lastSpinTime = null;
+
+function spinIsland(time) {
+  spinFrame = requestAnimationFrame(spinIsland);
+  if (drag) {
+    lastSpinTime = null;
+    return;
+  }
+  lastSpinTime ??= time;
+  const elapsed = time-lastSpinTime;
+  if (elapsed < 32) return;
+  lastSpinTime = time;
+  homeIsland.rotate(Math.min(elapsed,64)*.014,0);
+}
+
+function syncIslandSpin() {
+  if (document.hidden || reducedMotion.matches) {
+    if (spinFrame !== null) cancelAnimationFrame(spinFrame);
+    spinFrame = lastSpinTime = null;
+  } else if (spinFrame === null) {
+    spinFrame = requestAnimationFrame(spinIsland);
+  }
+}
+
+reducedMotion.addEventListener('change',syncIslandSpin);
+document.addEventListener('visibilitychange',syncIslandSpin);
+syncIslandSpin();
+
+const soundButton = document.querySelector('.home-sound');
+const enterIsland = document.querySelector('.enter');
+let coastAudio;
+let coastTracks;
+let gullTimer;
+let soundWanted = true;
+let leavingHome = false;
+
+async function prepareCoast(context) {
+  const load = async (name) => {
+    const file = await fetch('assets/'+name+'.ogg');
+    if (!file.ok) throw Error('Coastal audio unavailable');
+    return context.decodeAudioData(await file.arrayBuffer());
+  };
+  const [waves,gull] = await Promise.all([load('focus-ambient-waves'),load('focus-home-gull')]);
+  const wind = context.createBuffer(1,context.sampleRate*7,context.sampleRate);
+  const samples = wind.getChannelData(0);
+  let filtered = 0;
+  for (let i=0;i<samples.length;i++) {
+    filtered += ((Math.random()*2-1)-filtered)*.075;
+    samples[i] = filtered*(.57+.22*Math.sin(i/samples.length*Math.PI*2));
+  }
+  for (const [buffer,volume] of [[waves,.28],[wind,.13]]) {
+    const track = context.createBufferSource();
+    const gain = context.createGain();
+    track.buffer = buffer;
+    track.loop = true;
+    const start = context.currentTime;
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(volume,start+.75);
+    track.connect(gain).connect(context.destination);
+    track.start();
+  }
+  return gull;
+}
+
+function scheduleGulls(gull,delay) {
+  if (gullTimer || !soundWanted || leavingHome) return;
+  gullTimer = setTimeout(() => {
+    gullTimer = null;
+    const call = coastAudio.createBufferSource();
+    const gain = coastAudio.createGain();
+    const tone = coastAudio.createBiquadFilter();
+    call.buffer = gull;
+    tone.type = 'highshelf';
+    tone.frequency.value = 2400;
+    tone.gain.value = -4;
+    gain.gain.value = .12;
+    call.connect(tone).connect(gain).connect(coastAudio.destination);
+    call.start();
+    scheduleGulls(gull,18_000+Math.random()*13_000);
+  },delay);
+}
+
+async function playCoast() {
+  if (!soundWanted || leavingHome) return;
+  try {
+    coastAudio ??= new AudioContext();
+    const resume = coastAudio.resume();
+    coastTracks ??= prepareCoast(coastAudio);
+    const [,gull] = await Promise.all([resume,coastTracks]);
+    if (!soundWanted || leavingHome) return;
+    soundButton.setAttribute('aria-pressed','true');
+    scheduleGulls(gull,2200);
+  } catch {
+    soundButton.setAttribute('aria-pressed','false');
+  }
+}
+
+function pauseCoast() {
+  clearTimeout(gullTimer);
+  gullTimer = null;
+  if (coastAudio) coastAudio.suspend().catch(() => {});
+  soundButton.setAttribute('aria-pressed','false');
+}
+
+soundButton.addEventListener('click', () => {
+  soundWanted = soundButton.getAttribute('aria-pressed') !== 'true';
+  if (soundWanted) playCoast();
+  else pauseCoast();
+});
+document.addEventListener('pointerup', (event) => {
+  if (!event.target.closest('.enter,.home-sound') && coastAudio?.state !== 'running') playCoast();
+});
+enterIsland.addEventListener('click', () => {
+  leavingHome = true;
+  pauseCoast();
+});
+window.addEventListener('pagehide', () => {
+  leavingHome = true;
+  pauseCoast();
+});
+window.addEventListener('pageshow', () => {
+  leavingHome = false;
+  playCoast();
 });
