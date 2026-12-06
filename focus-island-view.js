@@ -318,18 +318,41 @@ class IslandView {
     this.prism(x,z,0,.29*h,.085*h,.065*h,['#94734a','#725333'],5);
     const angle = (x * .19 + z * .12) % .5;
     const tiers = low
-      ? [[.05,.41,.38,.22],[.29,.69,.32,.15],[.55,1.05,.237,0]]
-      : [[.048,.43,.35,.165],[.33,.76,.268,.108],[.61,1.09,.173,0]];
+      ? [[.05,.34,.38,.238],[.23,.54,.332,.185],[.43,.77,.278,.125],[.63,1.05,.207,0]]
+      : [[.048,.36,.35,.182],[.25,.56,.287,.142],[.45,.79,.226,.096],[.65,1.09,.160,0]];
     const palettes = [
       ['#6e8b2a','#5b7922','#4a641d','#506d20','#719126','#84a034','#7d9a2d'],
       ['#89a332','#769229','#5e7a20','#638323','#8ba931','#9fba39','#8eab30'],
+      ['#97af37','#7f9b2c','#668322','#6e8d26','#98b334','#acc441','#9bb637'],
       ['#a4bc3d','#88a230','#6f8b26','#79982a','#a4bf37','#bacd4d','#a8c13e'],
     ];
+    const needlesInShade = ['#5e7926','#506b21','#435b1c','#49641e','#638028','#749132','#678727'];
     for (const [i, [bottom, top, lower, upper]] of tiers.entries()) {
       const hem = low ? .068 : .045;
       const sides = low ? 7 : 6;
-      this.prism(x,z,bottom*h,hem*h,lower*width*.82,lower*width,palettes[0],sides,angle);
-      this.prism(x,z,(bottom+hem)*h,(top-bottom-hem)*h,lower*width,upper*width,palettes[i],sides,angle);
+      const edge = bottom+hem;
+      const shoulder = low ? .30 : .24;
+      const profile = [
+        [bottom,lower*.82],[edge,lower],
+        [edge+(top-edge)*shoulder,lower+(upper-lower)*shoulder+lower*(low ? .045 : .026)],
+        [top,upper],
+      ];
+      const rings = profile.map(([height,radius],row) =>
+        this.ring(x,height*h,z,radius*width,sides,angle).map(([px,y,pz],side) => {
+          const variation = row===3 ? 0 : Math.sin(side*2.4+i*1.8);
+          const spread = 1+variation*(low ? .034 : .023);
+          return [x+(px-x)*spread,y+variation*h*(row===1 ? .009 : .004),z+(pz-z)*spread];
+        }));
+      for (let row=0;row<rings.length-1;row++) {
+        const palette = row===0 ? needlesInShade : palettes[i];
+        for (let side=0;side<sides;side++) {
+          const next = (side+1)%sides;
+          const a = rings[row][side], b = rings[row][next], c = rings[row+1][next], d = rings[row+1][side];
+          const color = palette[side];
+          if (row===2 && upper===0) this.face([a,b,c],color);
+          else this.face([a,b,c,d],color);
+        }
+      }
     }
   }
 
