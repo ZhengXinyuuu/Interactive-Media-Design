@@ -190,10 +190,9 @@ async function playCoast() {
     coastTracks ??= prepareCoast(coastAudio);
     const [,gull] = await Promise.all([resume,coastTracks]);
     if (!soundWanted || leavingHome) return;
-    soundButton.setAttribute('aria-pressed','true');
     scheduleGulls(gull,2200);
   } catch {
-    soundButton.setAttribute('aria-pressed','false');
+    coastTracks = undefined;
   }
 }
 
@@ -201,17 +200,19 @@ function pauseCoast() {
   clearTimeout(gullTimer);
   gullTimer = null;
   if (coastAudio) coastAudio.suspend().catch(() => {});
-  soundButton.setAttribute('aria-pressed','false');
 }
 
 soundButton.addEventListener('click', () => {
-  soundWanted = soundButton.getAttribute('aria-pressed') !== 'true';
+  soundWanted = !soundWanted;
+  soundButton.setAttribute('aria-pressed',String(soundWanted));
   if (soundWanted) playCoast();
   else pauseCoast();
 });
-document.addEventListener('pointerup', (event) => {
+function unlockCoast(event) {
   if (!event.target.closest('.enter,.home-sound') && coastAudio?.state !== 'running') playCoast();
-});
+}
+document.addEventListener('pointerup',unlockCoast);
+document.addEventListener('keydown',unlockCoast);
 enterIsland.addEventListener('click', () => {
   leavingHome = true;
   pauseCoast();
