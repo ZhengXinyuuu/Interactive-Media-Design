@@ -2192,6 +2192,7 @@ class IslandView {
       this.flat(this.shore.map(([x,y,z]) => [x*factor,y,z*factor]),color);
     }
 
+    this.drawGroundDetails?.();
     for (const {vertices,color} of this.groundCover) this.face(vertices,color);
     let selectionFaces = null;
     const shadowRadii = { 0:.52, 1:.40, 2:.16, 3:.53, 4:.49, 5:.48, 6:.16, 7:.26, 8:.384 };
@@ -2202,7 +2203,11 @@ class IslandView {
       const scale = isLookout ? .98 : isSmallLibrary ? .917 : islandModelScales[item.index] ?? 1;
       const heightScale = isLookout ? 1.36 : ({12:.79,14:.36}[item.index] ?? scale);
       const angle = (item.rotation ?? 0)*Math.PI/2;
-      this.modelTransform = { x, z, scale, heightScale, cos:Math.cos(angle), sin:Math.sin(angle) };
+      const size = this.displayScale?.(item) ?? 1;
+      this.modelTransform = {
+        x, z, scale:scale*size, heightScale:heightScale*size,
+        cos:Math.cos(angle), sin:Math.sin(angle),
+      };
       const shadowRadius = item.index === 9
         ? .32*(item.rockSize ?? .6)/.6
         : shadowRadii[item.index] ?? .32;

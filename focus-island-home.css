@@ -1,0 +1,110 @@
+:root {
+  color-scheme: light;
+  color: #293a30;
+  background: #d7f2ef;
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background:
+    linear-gradient(to bottom, rgb(21 194 181 / 6%), rgb(21 194 181 / 0%)),
+    radial-gradient(ellipse at 54% 88%, #f6f8ee, #e8f4ef 63%, #d7f2ef);
+}
+
+.landing {
+  display: grid;
+  grid-template-columns: minmax(0, .69fr) minmax(0, 1.53fr);
+  align-items: center;
+  gap: clamp(1.5rem, 3.5vw, 4rem);
+  row-gap: min(1.5rem, 3svh);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100svh;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 5vw, 5rem);
+  padding-block: min(2.4vw, 5svh, 2.5rem);
+}
+
+.landing-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: #284e45;
+}
+
+.brand, .contact { font-size: .72rem; font-weight: 400; letter-spacing: .12em; }
+.brand { font-weight: 500; }
+.contact { white-space: nowrap; }
+
+.intro h1 {
+  margin: 0;
+  font: 500 min(8vw, 19svh, 9rem)/.86 Georgia, "Times New Roman", serif;
+  letter-spacing: -.075em;
+}
+
+.intro em {
+  display: block;
+  margin-top: .13em;
+  color: #15C2B5;
+  font-weight: 400;
+}
+
+.slogan {
+  margin: 1.85rem 0 2rem;
+  color: #58675b;
+  font-size: clamp(.9rem, 1.25vw, 1.05rem);
+  line-height: 1.75;
+}
+
+.enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.1rem;
+  border-radius: 999px;
+  padding: .7rem 1.3rem;
+  background: #FFFFFF;
+  color: #284e45;
+  box-shadow: 0 .2rem .65rem #35625820;
+  font-size: .95rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.enter:hover { box-shadow: 0 .3rem .9rem #35625835; }
+.enter:focus-visible { outline: 2px solid #356258; outline-offset: 4px; }
+
+.island-art {
+  position: relative;
+  aspect-ratio: 1.12;
+  min-width: 0;
+  width: 100%;
+  max-height: 100%;
+}
+
+.island-art canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+#home-island { cursor: grab; touch-action: none; }
+#home-island:active { cursor: grabbing; }
+#home-island:focus-visible { outline: 2px solid #356258; border-radius: 20px; }
+#home-island-models { pointer-events: none; }
+
+@media (max-width: 720px) {
+  .landing {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: min(2rem, 4svh);
+  }
+  .intro h1 { font-size: min(13vw, 14svh, 6rem); }
+  .intro em { display: inline; margin-inline-start: .07em; }
+  .slogan { margin: min(1.2rem, 3svh) 0 min(1.5rem, 4svh); }
+  .island-art { height: 100%; }
+}
+
+@media (max-height: 475px) {
+  .slogan { margin-block: 3svh; }
+  .enter { min-height: 2.5rem; padding-block: .45rem; }
+}
