@@ -86,6 +86,9 @@ const placedControls = byId('placed-controls');
 const modelActions = byId('model-actions');
 const removeDecoration = byId('remove-decoration');
 const rotateDecoration = byId('rotate-decoration');
+const resizeRock = byId('resize-rock');
+const rockSizes = [.6,.45,.3];
+const rockSizeNames = ['大','中','小'];
 const mode = byId('mode');
 const tip = byId('tip-text');
 const defaultTip = tip.textContent;
@@ -491,9 +494,26 @@ function selectDecoration(item) {
     refreshShop();
   }
   modelActions.hidden = !selectedDecoration;
+  refreshRockSizeButton();
   islandView.selectedItem = selectedDecoration;
   islandView.invalidate();
 }
+
+function refreshRockSizeButton() {
+  resizeRock.hidden = selectedDecoration?.index !== 9;
+  if (resizeRock.hidden) return;
+  const sizeIndex = rockSizes.indexOf(selectedDecoration.rockSize ?? rockSizes[0]);
+  resizeRock.textContent = '调整大小 · ' + rockSizeNames[Math.max(0,sizeIndex)];
+}
+
+resizeRock.addEventListener('click', () => {
+  if (!buildMode || selectedDecoration?.index !== 9) return;
+  const current = rockSizes.indexOf(selectedDecoration.rockSize ?? rockSizes[0]);
+  selectedDecoration.rockSize = rockSizes[(Math.max(0,current)+1)%rockSizes.length];
+  refreshRockSizeButton();
+  islandView.invalidate();
+  save();
+});
 
 function discardDecoration(item) {
   const index = state.placed.indexOf(item);

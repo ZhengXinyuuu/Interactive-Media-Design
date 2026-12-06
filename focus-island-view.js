@@ -205,7 +205,7 @@ class IslandView {
       [1.45,-2.75],[3.5,-2.45],[5.4,-.6],[6.45,.55],[5.25,2.35],[3.25,2.8],[1.55,3.95],[-.8,3.5],[-3.5,2.55]];
     const greens = ['#729632','#91ae41','#829f38'];
     for (const [i,[x,z]] of grass.entries()) {
-      const tuftCount = 2 + i % 3;
+      const tuftCount = 2 + i % 3 + (i%3 === 0 ? 1 : 0);
       for (let j = 0; j < tuftCount; j++) {
         const angle = i * 2.1 + j * 2.4;
         const px = x + Math.cos(angle) * .25 * j;
@@ -214,7 +214,7 @@ class IslandView {
           const a = angle+k*2.1;
           const dx = Math.cos(a);
           const dz = Math.sin(a);
-          const height = .105 + ((i+j+k)%4)*.024;
+          const height = (.105 + ((i+j+k)%4)*.024)*.8;
           faces.push({
             vertices:[[px-dz*.029,0,pz+dx*.029],[px+dz*.029,0,pz-dx*.029],[px+dx*.083,height,pz+dz*.083]],
             color:greens[k],
@@ -230,7 +230,7 @@ class IslandView {
         const angle = i + j * 2.4;
         const px = x + Math.cos(angle)*.32*j;
         const pz = z + Math.sin(angle)*.27*j;
-        const height = .17 + ((i+j)%3)*.03;
+        const height = (.17 + ((i+j)%3)*.03)*.5;
         faces.push(
           {vertices:[[px-.015,0,pz],[px+.015,0,pz],[px+.013,height,pz],[px-.013,height,pz]],color:'#6c9439'},
           {vertices:[[px,0,pz-.015],[px,0,pz+.015],[px,height,pz+.013],[px,height,pz-.013]],color:'#88a744'},
@@ -249,6 +249,29 @@ class IslandView {
         }
         faces.push({vertices:this.ring(px,height+.018,pz,.028,6,angle),color:'#f5c75b'});
       }
+    }
+    const groundBlooms = [[-6.8,2.1],[-5.9,-2.8],[-5.2,3.3],[-4.2,1.9],
+      [-3.1,-3.5],[-2.4,4.4],[-1.2,-4.7],[-.9,2.9],[.3,-2.2],
+      [1.7,4.8],[2.6,1.7],[3.1,-4.1],[4.5,3.2],[5.2,-1.8],[6.7,.8],[7.1,-1.4],
+      [-6.55,2.24],[-5.66,-2.94],[-3.28,-3.29],[-2.18,4.53],
+      [1.41,4.69],[3.35,-3.98],[4.74,3.06],[6.46,.96]];
+    for (const [i,[x,z]] of groundBlooms.entries()) {
+      const size = .85+(i%4)*.12;
+      for (let petal=0;petal<5;petal++) {
+        const angle = i+petal*Math.PI*2/5;
+        const u = Math.cos(angle), v = Math.sin(angle);
+        faces.push({
+          vertices:[[x+u*.012, .007, z+v*.012],
+            [x+(u*.044-v*.019)*size,.012,z+(v*.044+u*.019)*size],
+            [x+u*.064*size,.013,z+v*.064*size],
+            [x+(u*.044+v*.019)*size,.012,z+(v*.044-u*.019)*size]],
+          color: i%3===0 ? '#f5decc' : '#fff5da',
+        });
+      }
+      faces.push({vertices:this.ring(x,.016,z,.020*size,6,i),color:'#efbf57'});
+    }
+    for (const {vertices} of faces) {
+      for (const vertex of vertices) vertex[1] *= .75;
     }
     return faces;
   }
@@ -1079,9 +1102,11 @@ class IslandView {
   }
 
   basicHouse(x,z) {
-    const plaster = ['#efb369','#c38c4e','#cb9052','#f0b267','#d59a57'];
-    const timber = ['#c28456','#a2643d','#8b5436','#ad7048','#995c39'];
-    const doorWood = ['#aa6a44','#855038','#8a5135','#ad6b45','#945939'];
+    const plaster = ['#ffda91','#bd904e','#d3a15c','#dca858','#f7c575'];
+    const timber = ['#d99a64','#905637','#74432d','#8f5233','#a7653f'];
+    const trim = ['#e2a773','#9e5c39','#784329','#985937','#b8774d'];
+    const doorWood = ['#a26948','#67402c','#69402b','#7e4c33','#8a543a'];
+    const doorBoards = ['#9c6141','#905639','#a06443'];
     this.box(x,.055,z,1.54,1.10,1.42,plaster);
     this.box(x,0,z,1.60,.14,1.46,timber);
     for (const dx of [-.753,.753]) for (const dz of [-.696,.696]) {
@@ -1091,13 +1116,13 @@ class IslandView {
     }
     for (const dz of [-.711,.711]) {
       this.face([[x-.77,1.15,z+dz],[x+.77,1.15,z+dz],[x,1.94,z+dz]],
-        dz>0 ? '#f0b66a' : '#d99a57');
+        dz>0 ? '#f8cc80' : '#d6a25c');
       this.box(x,1.11,z+dz,1.53,.106,.055,timber);
     }
 
     const roofColors = [
-      ['#f47960','#ef7158','#ea6b51'],
-      ['#ec6d55','#e86c54','#e2664e'],
+      ['#fc826b','#f77d65','#f47a63'],
+      ['#ef6d58','#ee705b','#e96a56'],
     ];
     for (const [i,side] of [-1,1].entries()) {
       const outer = (t,dz) => [x+side*(.04+.88*t),1.995-.867*t,z+dz];
@@ -1130,12 +1155,12 @@ class IslandView {
 
     const doorX = x-.35;
     this.box(doorX,.09,z+.727,.388,.748,.046,doorWood);
-    for (const dx of [-.119,0,.119]) {
-      this.box(doorX+dx,.12,z+.754,.115,.682,.018,doorWood);
+    for (const [i,dx] of [-.119,0,.119].entries()) {
+      this.box(doorX+dx,.12,z+.754,.11,.672,.018,[...doorWood.slice(0,4),doorBoards[i]]);
     }
-    for (const dx of [-.202,.202]) this.box(doorX+dx,.066,z+.752,.082,.737,.113,timber);
-    this.box(doorX,.798,z+.767,.51,.111,.12,timber);
-    this.box(doorX,.073,z+.788,.35,.049,.068,timber);
+    for (const dx of [-.202,.202]) this.box(doorX+dx,.066,z+.752,.082,.737,.113,trim);
+    this.box(doorX,.798,z+.767,.51,.111,.12,trim);
+    this.box(doorX,.073,z+.788,.35,.049,.068,trim);
     const knob = this.ring(0,0,0,.039,7,.18)
       .map(([dx,,dy]) => [doorX+.106+dx,.425+dy,z+.801]);
     this.face(knob,'#dbab73');
@@ -1145,21 +1170,22 @@ class IslandView {
         if (side) this.box(x+.77+stand,y,z+offset+u,depth,height,width,colors);
         else this.box(x+offset+u,y,z+.71+stand,width,height,depth,colors);
       };
-      const glass = ['#596777','#546170','#445260'];
+      const glass = ['#798c9b','#435563','#354654','#526879','#637b8d'];
+      part(0,.388,.386,.375,.018,.010,['#755035','#63432f']);
       part(0,.40,.343,.355,.023,.016,glass);
-      for (const dx of [-.177,.177]) part(dx,.384,.049,.383,.050,.041,timber);
-      part(0,.384,.029,.383,.036,.035,timber);
-      part(0,.555,.343,.029,.036,.035,timber);
-      for (const y of [.359,.751]) part(0,y,.437,.063,.084,.048,timber);
+      for (const dx of [-.177,.177]) part(dx,.384,.049,.383,.050,.041,trim);
+      part(0,.384,.029,.383,.036,.035,trim);
+      part(0,.555,.343,.029,.036,.035,trim);
+      for (const y of [.359,.751]) part(0,y,.437,.063,.084,.048,trim);
     };
     windowFrame(false,.308);
     windowFrame(true,-.023);
   }
 
   smallHouse(x,z) {
-    const plaster = ['#efb359','#d49a48','#b98242','#efb15b'];
-    const oak = ['#ad744a','#75492e','#8d5434','#a36641'];
-    const stone = ['#c8b396','#8e7a62','#a79175','#b5a188'];
+    const plaster = ['#ffd38c','#ba8a4b','#ca9b56','#dcaa60','#f4bd70'];
+    const oak = ['#cb925f','#805035','#6f432d','#8f5736','#aa7048'];
+    const stone = ['#d6c4a7','#86745f','#958169','#a59176','#bba68a'];
     const red = ['#f38564','#b34736','#d75d45','#e1694c'];
     this.box(x,.015,z,1.83,.18,1.56,stone);
     for (let i=0;i<6;i++) {
@@ -1174,15 +1200,19 @@ class IslandView {
       for (const depth of [-.665,.665]) this.box(x+side*.803,.19,z+depth,.13,1.11,.14,oak);
     }
     this.box(x,1.205,z,1.83,.106,1.47,oak);
-    this.gable(x,1.30,z,1.80,1.55,.708,['#eab25f','#be8544','#b95f44','#9f4937']);
+    this.gable(x,1.30,z,1.80,1.55,.708,['#f3c17c','#c99450','#b95f44','#9f4937']);
     this.thickHouseRoof(x,1.357,z,2.14,1.88,.79,.145);
-    this.box(x,1.132,z+.710,1.60,.085,.023,['#b98950','#b98950']);
-    this.box(x+.858,1.095,z,.014,.125,1.32,['#ab793f','#ae7b43']);
+    this.face([[x-.80,1.205,z+.702],[x+.80,1.205,z+.702],
+      [x+.80,1.121,z+.702],[x-.80,1.154,z+.702]],'#bf8b4f');
+    for (const side of [-1,1]) {
+      this.face([[x+side*.852,1.205,z-.66],[x+side*.852,1.205,z+.66],
+        [x+side*.852,1.12,z+.66],[x+side*.852,1.09,z-.66]],side>0 ? '#ae793f' : '#bc8a4e');
+    }
 
     for (const side of [-1,1]) {
       const roofColors = side < 0
-        ? ['#f17c5e','#f98364','#ec7053','#f57b5b','#ee7557']
-        : ['#e46a50','#eb7256','#e1664e','#e86e54','#de654d'];
+        ? ['#f58465','#fb8b6b','#ef7659','#f78262','#ee785b']
+        : ['#dc684f','#e37155','#d76149','#e06c53','#d4624b'];
       const at = (slope,depth,lift) => [x+side*slope,2.147-.79*slope/1.07+lift,z+depth];
       for (let row=0;row<4;row++) {
         const a = row*.252+.023;
@@ -1196,7 +1226,7 @@ class IslandView {
           const lowerP = at(b,p+.012,.055);
           const lowerQ = at(b,q-.012,.055);
           this.face([upperP,upperQ,lowerQ,lowerP],tint);
-          this.face([lowerP,lowerQ,at(b+.011,q,-.003),at(b+.011,p,-.003)],side<0 ? '#c96349' : '#ae4e3b');
+          this.face([lowerP,lowerQ,at(b+.011,q,-.003),at(b+.011,p,-.003)],side<0 ? '#bd5842' : '#9f4635');
           this.face([upperP,lowerP,at(b+.011,p,-.003),at(a,p,.001)],side<0 ? '#e1855f' : '#b95a46');
         }
       }
@@ -1208,8 +1238,8 @@ class IslandView {
       const length = Math.hypot(bx-ax,by-ay);
       const nx = -(by-ay)/length*width*.5;
       const ny = (bx-ax)/length*width*.5;
-      this.face([[x+ax+nx,ay+ny,z+.903],[x+bx+nx,by+ny,z+.903],
-        [x+bx-nx,by-ny,z+.903],[x+ax-nx,ay-ny,z+.903]],'#9f6940');
+      this.face([[x+ax+nx,ay+ny,z+.784],[x+bx+nx,by+ny,z+.784],
+        [x+bx-nx,by-ny,z+.784],[x+ax-nx,ay-ny,z+.784]],'#9f6940');
     };
     timber([0,2.07],[0,1.49],.092);
     timber([-.53,1.71],[-.32,1.31],.088);
@@ -1220,8 +1250,10 @@ class IslandView {
         if (side) this.box(x+dx+depth,y+vertical,z+dz+horizontal,thickness,height,width,colors);
         else this.box(x+dx+horizontal,y+vertical,z+dz+depth,width,height,thickness,colors);
       };
+      board(.012,-.041,-.004,.365,.385,.016,['#b4834b','#a17142']);
       board(0,0,0,.34,.38,.074,oak);
-      board(0,.044,.046,.253,.268,.029,['#fff1a8','#edb365','#ffe297']);
+      board(0,.044,.046,.253,.268,.029,['#fff2b1','#e4a85c','#f0b975','#ffd78b','#ffe8a3']);
+      board(0,.273,.060,.253,.039,.002,['#edbd72','#edbd72']);
       board(0,.041,.064,.035,.275,.023,oak);
       board(0,.162,.064,.256,.037,.023,oak);
       board(0,-.025,.035,.385,.052,.105,oak);
@@ -1229,7 +1261,7 @@ class IslandView {
     };
     window(-.56,.46,.713);
     window(.56,.46,.713);
-    window(0,1.52,.903);
+    window(0,1.52,.787);
     window(.856,.49,.16,true);
 
     this.box(x,.18,z+.721,.43,.74,.086,oak);
@@ -1367,12 +1399,12 @@ class IslandView {
   }
 
   smallLibrary(x,z) {
-    const plaster = ['#f2dec0','#c4ad8e','#d7c0a0','#edd6b4'];
-    const wood = ['#c78b54','#9a623b','#ad7247','#d8a36d'];
-    const sage = ['#9da385','#707b60','#82896d','#b0b594'];
-    const interior = ['#785234','#503824','#60432a','#93663b'];
-    const floor = ['#ae7a4c','#805236','#966643','#b88454'];
-    const roof = ['#63776b','#596d62','#697c6c','#56685d','#607468'];
+    const plaster = ['#fff0d3','#c6af8d','#d0bd9f','#e3cfb0','#f7e0bc'];
+    const wood = ['#dfa46d','#855334','#75482d','#a96b42','#c78751'];
+    const sage = ['#b8bd9c','#58634d','#647056','#798567','#9aa484'];
+    const interior = ['#805a3b','#47301f','#533923','#67452d','#62432a'];
+    const floor = ['#bc8957','#795036','#926344','#9b6943','#a87448'];
+    const roof = ['#607468','#52675c','#687b6e','#4d6157','#5a6e62'];
     const front = .66;
     const back = -.62;
 
@@ -1400,13 +1432,16 @@ class IslandView {
     this.box(x-.364,.025,z+.685,.823,.104,.095,sage);
     for (let i=0;i<5;i++) {
       const dx = -.695+i*.169;
-      this.box(x+dx,.13,z+.669,.165,.323,.027,plaster);
+      const board = i%2 ? '#f0d8b4' : '#f8e2bf';
+      this.box(x+dx,.13,z+.669,.163,.323,.027,[...plaster.slice(0,4),board]);
     }
     this.box(x,.092,z-.532,1.45,1.078,.048,interior);
     const books = [
-      ['#788258','#586044','#68734d'],['#b96046','#894530','#a65339'],
-      ['#d3b491','#9d805b','#b79a75'],['#91976a','#66704b','#7b8754'],
-      ['#cf7956','#9d4f38','#b86547'],
+      ['#9ca475','#454d34','#53613b','#657549','#707e51'],
+      ['#db8b6a','#773b2d','#834334','#a6523d','#ba664d'],
+      ['#ead2a6','#987553','#a68965','#b79970','#d2b48b'],
+      ['#b2b08a','#657047','#5e6942','#798451','#939968'],
+      ['#e69a73','#8d4935','#9e503b','#b16248','#cd7958'],
     ];
     for (let row=0;row<3;row++) {
       const y = .286+row*.282;
@@ -1427,7 +1462,7 @@ class IslandView {
     for (const dx of [-.778,-.493,-.223,.049]) this.box(x+dx,.49,z+.70,.044,.638,.071,sage);
     this.box(x-.362,.80,z+.704,.835,.037,.068,sage);
     this.face([[x-.758,.509,z+.732],[x+.027,.509,z+.732],
-      [x+.027,1.11,z+.732],[x-.758,1.11,z+.732]],'#c6d6ab1d');
+      [x+.027,1.11,z+.732],[x-.758,1.11,z+.732]],'#bbcca212');
 
     for (const dx of [.075,.672]) this.box(x+dx,.058,z+.70,.092,1.13,.112,sage);
     this.box(x+.375,1.116,z+.70,.69,.092,.118,sage);
@@ -1438,11 +1473,12 @@ class IslandView {
     this.face([[x+.89,.45,z-.122],[x+.89,.45,z+.355],[x+.89,.92,z+.355],[x+.89,.92,z-.122]],'#aabf9e28');
 
     // Door pieces share a hinge transform so the doorway remains visibly open.
-    const door = ['#ec896c','#b45b45','#d77358','#f19575'];
+    const door = ['#fa9a79','#a14936','#ac503b','#dd7157','#ed8164'];
+    const doorPanel = ['#df785c','#974734','#a34c37','#ba5d46','#cf684f'];
     const firstDoorFace = this.meshDraft.length;
     for (const u of [.036,.382]) this.box(u,.08,0,.072,1.01,.062,door);
     for (const [y,h] of [[.08,.083],[.464,.075],[1.015,.075]]) this.box(.209,y,0,.418,h,.064,door);
-    this.box(.209,.148,-.018,.294,.326,.035,door);
+    this.box(.209,.148,-.018,.294,.326,.035,doorPanel);
     for (const u of [.151,.265]) this.box(u,.539,0,.026,.483,.046,door);
     this.box(.209,.768,0,.282,.034,.047,door);
     this.box(.355,.459,.048,.063,.063,.05,['#827e60','#554d36','#70674a']);
@@ -1457,7 +1493,7 @@ class IslandView {
     for (const side of [-1,1]) {
       const p = (t,dz,h) => roofPoint(side,t,dz,h);
       const ends = [-.755,.785];
-      this.face([p(0,ends[0]),p(0,ends[1]),p(1,ends[1]),p(1,ends[0])],'#445348');
+      this.face([p(0,ends[0]),p(0,ends[1]),p(1,ends[1]),p(1,ends[0])],'#39483e');
       for (let row=0;row<4;row++) for (let col=0;col<3;col++) {
         const a = ends[0]+col*.514;
         const b = Math.min(ends[1],a+.510);
@@ -1468,7 +1504,9 @@ class IslandView {
         for (const dz of [a,b]) this.face([p(high,dz,.057),p(low,dz,.034),p(low,dz),p(high,dz)],'#4b5e51');
       }
       for (const dz of ends) {
-        this.face([p(0,dz),p(1,dz),p(1,dz,-.069),p(0,dz,-.069)],wood[0]);
+        this.face([p(0,dz),p(1,dz),p(1,dz,-.024),p(0,dz,-.024)],'#4c594a');
+        this.face([p(0,dz,-.024),p(1,dz,-.024),p(1,dz,-.105),p(0,dz,-.105)],
+          dz>0 ? wood[4] : wood[1]);
       }
     }
     this.box(x,2.009,z+.015,.138,.069,1.602,roof);
@@ -1563,18 +1601,72 @@ class IslandView {
   }
 
   marketStall(x,z) {
-    const wood = ['#d2a06a','#936b43','#b98953','#b47d4c'];
-    this.box(x,.06,z,1.46,.62,1.03,['#9caa78','#6c825b','#889565']);
-    this.box(x,.66,z,1.69,.12,1.24,wood);
-    for (const dx of [-.68,.68]) for (const dz of [-.44,.44]) {
-      this.box(x+dx,0,z+dz,.12,1.59,.12,wood);
+    const wood = ['#e0a671','#9d633d','#875330','#af754c','#c88d58'];
+    const shade = ['#c78d5b','#784829','#6f442a','#96643e','#ad7549'];
+    const caps = ['#e5ab74','#a86b3d','#945b36','#b67b4d','#d19762'];
+    const greens = ['#a2aa77','#8f9a68','#9ba570','#879262'];
+    const at = (u,y,v) => [x+u,y,z+v];
+    const boardColors = (i) => ['#a9b17f','#62704a','#596543',greens[(i+1)%4],greens[i%4]];
+    this.box(x,.105,z,1.44,.55,.93,['#7b855a','#66704a','#5d6745']);
+    for (let i=0;i<8;i++) {
+      this.box(x+(i-3.5)*.174,.117,z+.487,.169,.525,.043,boardColors(i));
     }
+    for (const side of [-1,1]) {
+      for (let i=0;i<5;i++) {
+        this.box(x+side*.73,.117,z+(i-2)*.183,.043,.525,.178,boardColors(i));
+      }
+      this.box(x+side*.75,.074,z,.079,.105,1.03,wood);
+      this.box(x+side*.75,.595,z,.079,.078,1.03,shade);
+      for (const depth of [-.488,.488]) {
+        this.box(x+side*.732,0,z+depth,.138,.68,.14,wood);
+        this.box(x+side*.732,.781,z+depth,.126,depth>0 ? .621 : .925,.128,wood);
+      }
+      const brace = (a,b,c,d,depth) => {
+        const front = [a,b,c,d].map(([u,y])=>at(side*u,y,depth));
+        const back = front.map(([px,y,pz])=>[px,y,pz-.046]);
+        this.face(front,wood[4]);
+        for (let i=0;i<4;i++) {
+          const next=(i+1)%4;
+          this.face([front[i],front[next],back[next],back[i]],shade[i]);
+        }
+      };
+      brace([.67,.16],[.67,.30],[.33,.658],[.19,.658],.568);
+      brace([.70,1.132],[.70,1.236],[.489,1.422],[.384,1.413],.465);
+      this.prism(x+side*.732,z-.488,1.672,.075,.102,.127,caps,6,Math.PI/6);
+      this.prism(x+side*.732,z-.488,1.747,.075,.127,.092,caps,6,Math.PI/6);
+    }
+    for (const y of [.074,.595]) this.box(x,y,z+.526,1.49,.094,.082,wood);
+    for (let i=0;i<5;i++) {
+      const u=(i-2)*.34;
+      const rear = -.63, front = .63, top = .783;
+      const left = u-.167, right = u+.167;
+      const seamLeft = .09+i*.018, seamRight = .14+i*.018;
+      const corners = [[left,rear],[right,rear],[right,front],[left,front]];
+      for (let edge=0;edge<4;edge++) {
+        const [a,b] = corners[edge];
+        const [c,d] = corners[(edge+1)%4];
+        this.face([at(a,.66,b),at(c,.66,d),at(c,top,d),at(a,top,b)],wood[edge+1]);
+      }
+      this.face([at(left,top,rear),at(right,top,rear),
+        at(right,top,seamRight),at(left,top,seamLeft)],'#af774c');
+      this.face([at(left,top,seamLeft),at(right,top,seamRight),
+        at(right,top,front),at(left,top,front)],wood[0]);
+    }
+    this.box(x,1.684,z-.488,1.59,.10,.125,wood);
     for (let i=0;i<7;i++) {
-      const left = x-.88+i*.252;
-      const right = left+.253;
-      const color = i%2 ? '#e98163' : '#f7e3b9';
-      this.face([[left,1.67,z-.54],[right,1.67,z-.54],[right,1.38,z+.67],[left,1.38,z+.67]],color);
-      this.face([[left,1.38,z+.67],[right,1.38,z+.67],[right,1.27,z+.67],[(left+right)/2,1.23,z+.67],[left,1.27,z+.67]],color);
+      const left = (i-3.5)*.25;
+      const right = (i-2.5)*.25;
+      const [lit,fold,hem,lining] = i%2
+        ? ['#f1846b','#e17760','#cc5946','#a84939']
+        : ['#f9e7c5','#f1d8ae','#dfbd90','#c19e73'];
+      const ridge = [1.69,-.457], shoulder = [1.59,-.248], eave = [1.384,.658];
+      const span = (a,b,color) => this.face([at(left,...a),at(right,...a),
+        at(right,...b),at(left,...b)],color);
+      span(ridge,shoulder,fold);
+      span(shoulder,eave,lit);
+      span(ridge,[1.415,-.715],lining);
+      this.face([at(left,...eave),at(right,...eave),at(right,1.267,.661),
+        at((left+right)/2,1.206,.67),at(left,1.267,.661)],hem);
     }
   }
 
@@ -1649,21 +1741,59 @@ class IslandView {
   }
 
   swing(x,z) {
-    const wood = ['#ce9a63','#90613e','#b27b4e','#bd8959'];
-    for (const dx of [-.68,.68]) {
-      for (const dz of [-.45,.45]) {
-        const base = this.ring(x+dx,0,z+dz,.1,4,Math.PI/4);
-        const top = this.ring(x+dx,1.55,z,.085,4,Math.PI/4);
-        base.forEach((point,i) => {
-          const n = (i+1)%4;
-          this.face([point,base[n],top[n],top[i]],wood[i]);
-        });
+    const wood = ['#d8a06a','#bf8653','#9a683f','#a57349','#cb925d'];
+    const olive = ['#b6b982','#777e53','#838b5b','#969d68','#a4aa73'];
+    const coral = ['#ff967b','#b1503b','#bd5944','#dc7056','#ef8468'];
+    const rope = ['#f3dfb8','#d8bf95','#c1a478','#e8cfa5','#f6e4c1'];
+    const join = (lower,upper,palette,offset=0) => {
+      for (let i=0;i<lower.length;i++) {
+        const next = (i+1)%lower.length;
+        this.face([lower[i],lower[next],upper[next],upper[i]],palette[(i+offset)%palette.length]);
       }
-      this.box(x+dx,.48,z,.14,.10,.70,['#a0a875','#758052']);
+    };
+    for (const side of [-1,1]) {
+      for (const end of [-1,1]) {
+        const section = (y,dx,dz,r) => this.ring(x+side*dx,y,z+end*dz,r,6,Math.PI/6);
+        const foot = section(0,.72,.48,.114);
+        const knee = section(.56,.696,.325,.105);
+        const neck = section(1.37,.647,.085,.087);
+        const head = section(1.59,.64,.028,.088);
+        join(foot,knee,wood,end>0 ? 0 : 1);
+        join(knee,neck,wood,end>0 ? 0 : 1);
+        join(neck,head,wood,end>0 ? 0 : 1);
+        this.face(head,wood[0]);
+      }
+      this.box(x+side*.70,.485,z,.138,.115,.703,olive);
+      for (const dz of [-.255,.255]) {
+        const peg = this.ring(0,0,0,.033,6).map(([u,,v]) => [x+side*.773,.542+u,z+dz+v]);
+        this.face(peg,'#f1d6ad');
+      }
     }
-    this.box(x,1.5,z,1.62,.14,.15,wood);
-    for (const dx of [-.27,.27]) this.box(x+dx,.48,z,.044,1.04,.044,['#f4e3ba','#c7ae85']);
-    this.box(x,.42,z,.68,.085,.35,['#e38a6d','#ad5d48','#ce7056']);
+    this.box(x,1.47,z,1.53,.155,.17,wood);
+    for (const dx of [-.674,.674]) {
+      const cap = (y,r) => this.ring(x+dx,y,z,r,6,Math.PI/6);
+      join(cap(1.44,.118),cap(1.59,.146),olive);
+      join(cap(1.59,.146),cap(1.705,.102),olive,2);
+      this.face(cap(1.705,.102),olive[0]);
+    }
+    for (const dx of [-.264,.264]) {
+      this.box(x+dx,1.454,z,.088,.193,.207,coral);
+      const twist = (y,turn,radius) => this.ring(x+dx,y,z+.026,radius,6,turn*Math.PI/3);
+      for (let i=0;i<14;i++) {
+        join(twist(.55+i*.065,i,.029),twist(.55+(i+1)*.065,i+1,.029),rope,1);
+      }
+      join(twist(.49,0,.037),twist(.532,.5,.062),rope);
+      join(twist(.532,.5,.062),twist(.579,1,.036),rope,1);
+    }
+    const seat = (y,w,d) => [
+      [-w+.04,d],[w-.04,d],[w,d-.04],[w,-d+.04],
+      [w-.04,-d],[-w+.04,-d],[-w,-d+.04],[-w,d-.04],
+    ].map(([u,v])=>[x+u,y,z+.026+v]);
+    const rim = seat(.476,.385,.178);
+    join(seat(.416,.363,.156),rim,coral,1);
+    const top = seat(.506,.369,.162);
+    join(rim,top,coral);
+    this.face(top,coral[4]);
   }
 
   singleTent(x,z) {
@@ -2050,7 +2180,9 @@ class IslandView {
       const heightScale = isLookout ? 1.36 : ({12:.79,14:.36}[item.index] ?? scale);
       const angle = (item.rotation ?? 0)*Math.PI/2;
       this.modelTransform = { x, z, scale, heightScale, cos:Math.cos(angle), sin:Math.sin(angle) };
-      const shadowRadius = item.rockSize ?? shadowRadii[item.index] ?? .32;
+      const shadowRadius = item.index === 9
+        ? .32*(item.rockSize ?? .6)/.6
+        : shadowRadii[item.index] ?? .32;
       if (item.index === 11) this.benchShadow(x,z);
       else if (item.index === 15 && !(this.houseLevel > 1)) {
         this.flat([[x-.80,0,z+.74],[x+.80,0,z+.74],[x+1.13,0,z+.38],
@@ -2070,10 +2202,39 @@ class IslandView {
         this.flat([[x-.88,0,z+.61],[x+.84,0,z+.63],[x+1.12,0,z+.30],
           [x+1.04,0,z-.67],[x-.83,0,z-.67]],'#53623530');
       }
-      else if (item.index === 16) this.shadow(x,z,.73);
-      else if (item.index === 18 && this.swingLevel !== 2) {
-        for (const dx of [-.65,.65]) for (const dz of [-.47,.47]) {
-          this.shadow(x+dx,z+dz,.14);
+      else if (isSmallLibrary) {
+        // Rotate the footprint with the building, keeping the cast in the island's light direction.
+        const {cos,sin} = this.modelTransform;
+        const dx = .46*cos-.27*sin;
+        const dz = .46*sin+.27*cos;
+        const cast = (u,v) => [x+u+dx,0,z+v+dz];
+        this.flat([cast(-.98,-.67),cast(-.24,-.94),cast(.75,-.90),cast(.99,-.44),
+          cast(.95,.60),cast(.37,.81),cast(-.83,.77)],'#5362351c');
+        this.flat([cast(-.86,-.59),cast(-.16,-.79),cast(.65,-.76),cast(.85,-.34),
+          cast(.81,.48),cast(.27,.68),cast(-.73,.64)],'#495a3023');
+        this.flat([[x-.90,0,z-.71],[x+.90,0,z-.71],[x+.90,0,z+.75],
+          [x+.66,0,z+.75],[x+.63,0,z+.85],[x+.11,0,z+.85],
+          [x+.09,0,z+.75],[x-.90,0,z+.75]],'#43522d43');
+      }
+      else if (item.index === 17 && this.marketStallLevel === 2) {
+        this.flat([[x-.80,0,z-.57],[x+.82,0,z-.57],[x+.94,0,z+.60],
+          [x+.64,0,z+.72],[x-.81,0,z+.58]],'#53623530');
+        this.flat([[x-.81,0,z-.55],[x+.81,0,z-.55],[x+.81,0,z+.55],[x-.81,0,z+.55]],'#43522d36');
+      }
+      else if (item.index === 18) {
+        const upgraded = this.swingLevel === 2;
+        const footX = upgraded ? .72 : .65;
+        const footZ = upgraded ? .48 : .47;
+        for (const dx of [-footX,footX]) for (const dz of [-footZ,footZ]) {
+          this.shadow(x+dx,z+dz,.16);
+          if (upgraded) this.flat(this.ring(x+dx,0,z+dz,.104,8),'#3f502e66');
+        }
+        if (upgraded) {
+          const {cos,sin} = this.modelTransform;
+          const dx = .30*cos-.18*sin;
+          const dz = .30*sin+.18*cos;
+          this.flat([[x-.62+dx,0,z-.115+dz],[x+.65+dx,0,z-.115+dz],
+            [x+.70+dx,0,z+.12+dz],[x-.65+dx,0,z+.12+dz]],'#53623527');
         }
       }
       else if (item.index === 20 && this.lookoutLevel !== 2) {
