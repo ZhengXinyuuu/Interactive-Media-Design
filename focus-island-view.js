@@ -318,7 +318,7 @@ class IslandView {
     this.prism(x,z,0,.29*h,.085*h,.065*h,['#94734a','#725333'],5);
     const angle = (x * .19 + z * .12) % .5;
     const tiers = low
-      ? [[.05,.40,.38,.186],[.29,.62,.328,.138],[.52,.83,.267,.098],[.73,1.05,.193,0]]
+      ? [[.05,.44,.38,.21],[.32,.73,.32,.135],[.60,1.05,.237,0]]
       : [[.048,.41,.35,.160],[.30,.65,.282,.111],[.54,.87,.218,.068],[.76,1.09,.151,0]];
     const palettes = [
       ['#6e8b2a','#5b7922','#4a641d','#506d20','#719126','#84a034','#7d9a2d'],
@@ -344,7 +344,7 @@ class IslandView {
           return [x+(px-x)*spread,y+variation*h*(row===1 ? .009 : .004),z+(pz-z)*spread];
         }));
       for (let row=0;row<rings.length-1;row++) {
-        const palette = row===0 ? needlesInShade : palettes[i];
+        const palette = row===0 ? needlesInShade : palettes[low && i===2 ? 3 : i];
         for (let side=0;side<sides;side++) {
           const next = (side+1)%sides;
           const a = rings[row][side], b = rings[row][next], c = rings[row+1][next], d = rings[row+1][side];
