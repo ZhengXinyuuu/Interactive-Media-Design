@@ -27,7 +27,6 @@ const buildingModelLevel = 2;
 const firstBuildingIndex = decorations.length;
 decorations.push(...buildings.map(([, , stages,price,level,levelOneImage]) => [stages[0],'',price,levelOneImage,level]));
 const byId = (id) => document.getElementById(id);
-const storageKey = 'focus-island-v1';
 const initialLevels = () => buildings.map((building) => building[4]);
 const buildingUpgradeRefund = (levels,houseCredit = 0) => buildings.reduce((sum,building,index) => {
   const credit = index === 0 ? houseCredit : 0;
@@ -40,48 +39,93 @@ const freshState = () => ({
 });
 
 let state = freshState();
-let migratedBuildingLevels = false;
-let removedInitialRocks = false;
-let migratedStartingBalance = false;
-try {
-  const saved = localStorage.getItem(storageKey);
-  if (saved) {
-    const previous = JSON.parse(saved);
-    if (!previous.zeroStartingBalanceApplied) {
-      if (previous.shells === 10_000) previous.shells = 0;
-      migratedStartingBalance = true;
-    }
-    if (!previous.starterBuildingLevelsApplied && Array.isArray(previous.levels)) {
-      const houseCredit = previous.houseStartsAtOne ? previous.legacyHouseLevelCredit ?? 0 : 1;
-      previous.shells = (previous.shells ?? 0)+buildingUpgradeRefund(previous.levels,houseCredit);
-      previous.levels = initialLevels();
-      migratedBuildingLevels = true;
-    }
-    state = { ...state, ...previous, starterBuildingLevelsApplied: true, zeroStartingBalanceApplied: true };
-    const maxHouseLevel = buildings[0][2].length;
-    if (state.levels[0] > maxHouseLevel) {
-      state.shells += (state.levels[0] - maxHouseLevel) * buildings[0][3];
-      state.levels[0] = maxHouseLevel;
-      migratedBuildingLevels = true;
-    }
-    const placed = state.placed.filter(item => !item.initialRock);
-    removedInitialRocks = placed.length !== state.placed.length;
-    state.placed = placed;
-  }
-} catch {
-  // The page also works when browser storage is unavailable.
+const cloudStatus = byId('cloud-status');
+const cloudRetry = byId('cloud-retry');
+const dashboard = document.querySelector('.dashboard');
+let cloud;
+let owner;
+let revision = 0;
+let pendingSave;
+let saving = false;
+
+function showCloudStatus(message, retry = false) {
+  cloudStatus.textContent = message;
+  cloudRetry.hidden = !retry;
 }
 
 function save() {
+  if (!owner) return;
+  pendingSave = JSON.parse(JSON.stringify(state));
+  void flushSave();
+}
+
+async function flushSave() {
+  if (saving || !pendingSave) return;
+  saving = true;
+  showCloudStatus('正在保存进度…');
   try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
+    while (pendingSave) {
+      const snapshot = pendingSave;
+      const {data,error} = await cloud.from('island_saves')
+        .update({progress:snapshot, revision:revision + 1})
+        .eq('user_id',owner).eq('revision',revision)
+        .select('revision').maybeSingle();
+      if (error) throw error;
+      if (!data) {
+        showCloudStatus('存档已在另一个标签页更新。刷新页面后可读取最新进度。');
+        return;
+      }
+      revision = data.revision;
+      if (pendingSave === snapshot) pendingSave = undefined;
+    }
+    showCloudStatus('进度已保存');
   } catch {
-    // In-memory state remains available for this visit.
+    showCloudStatus('进度暂未保存，请重试。',true);
+  } finally {
+    saving = false;
   }
 }
 
-if (migratedBuildingLevels || removedInitialRocks || migratedStartingBalance) save();
+async function openCloudSave() {
+  showCloudStatus('正在读取岛屿存档…');
+  try {
+    if (!cloud) {
+      const {createClient} = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+      cloud = createClient('https://jqhikeifrqhbwqiezpmi.supabase.co',
+        'sb_publishable_IpBgRFhn9puDCXK4psDxeQ_gE6Ad4Al');
+    }
+    const session = await cloud.auth.getSession();
+    if (session.error) throw session.error;
+    let user = session.data.session?.user;
+    if (!user) {
+      const {data,error} = await cloud.auth.signInAnonymously();
+      if (error) throw error;
+      user = data.user;
+    }
+    const saves = cloud.from('island_saves');
+    const {error:seedError} = await saves.upsert({user_id:user.id,progress:freshState()},
+      {onConflict:'user_id',ignoreDuplicates:true});
+    if (seedError) throw seedError;
+    const {data,error} = await cloud.from('island_saves').select('progress,revision')
+      .eq('user_id',user.id).single();
+    if (error) throw error;
+    state = {...freshState(),...data.progress};
+    revision = data.revision;
+    owner = user.id;
+    state.placed.forEach(renderDecoration);
+    refreshStats();
+    refreshShop();
+    dashboard.inert = false;
+    showCloudStatus('云端存档已就绪');
+  } catch {
+    showCloudStatus('暂时无法读取岛屿存档，请重试。',true);
+  }
+}
 
+cloudRetry.addEventListener('click', () => {
+  if (owner) void flushSave();
+  else void openCloudSave();
+});
 const scene = byId('scene');
 const map = byId('island-map');
 const islandView = new IslandView(map, byId('island-models'));
@@ -716,12 +760,11 @@ byId('confirm-island-reset').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (event) => {
+  if (!owner) return;
   if (event.code === 'Space' && !event.repeat && !event.target.closest('button, input, textarea, select, summary, [contenteditable], .catalog-scroll, dialog')) {
     event.preventDefault();
     toggleTimer();
   }
 });
 
-state.placed.forEach(renderDecoration);
-refreshStats();
-refreshShop();
+void openCloudSave();

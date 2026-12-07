@@ -5,12 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f7ee">
   <title>专注岛屿 · Focus Island</title>
-  <link rel="stylesheet" href="focus-island.css">
+  <link rel="stylesheet" href="focus-island.css?v=cloud-save-1">
   <script src="focus-island-view.js?v=tree-crowns-3" defer></script>
-  <script src="focus-island.js?v=zero-balance" defer></script>
+  <script src="focus-island.js?v=cloud-save-1" defer></script>
 </head>
 <body>
-  <main class="dashboard">
+  <div class="cloud-save-status">
+    <span id="cloud-status" role="status">正在读取岛屿存档…</span>
+    <button id="cloud-retry" type="button" hidden>重试</button>
+  </div>
+  <main class="dashboard" inert>
     <aside class="rail left panel" aria-label="专注工具">
       <section class="focus">
         <div class="focus-heading">
